@@ -55,17 +55,28 @@ No API key is stored in this repository.
  
 **Notification decisions (Python only): 15/15.**
  
-Paste the table printed by section 8.6 of the notebook here:
- 
 | Metric | Run 1 (semantic) | Run 2 (hybrid) |
 |---|---|---|
-| … | … | … |
+| Retrieval check (15 questions, no LLM) | 12/15 | 14/15 |
+| Answer correctness (13 questions) | 92.3% | 100% |
+| Behavior accuracy | 92.3% | 100% |
+| Right article retrieved (5 law questions) | 80% | 100% |
+| Accepted citation present | 87.5% | 100% |
+| Overall pass rate | 92.3% (12/13) | 100% (13/13) |
+| Answer in the language of the question | 100% | 100% |
+| Average input / output tokens | 1,000 / 74 | 950 / 71 |
+| Cost per 1,000 requests | $0.52 | $0.49 |
  
-**What changed between the runs:** the retrieval method, from semantic search only to hybrid search (semantic + BM25), with `k=4` in both. A pilot run showed that semantic search missed an Arabic question about withdrawing consent. `<What improved or got worse?>`
+**What changed between the runs:** the retrieval method, from semantic search only to hybrid search (semantic + BM25), with `k=4` in both. A pilot run showed that semantic search missed an Arabic question about withdrawing consent. Hybrid search found the right article for that question, so the pass rate went from 12/13 to 13/13 at a similar cost.
  
-**Failed cases:** `<question, reason, and whether the fault is in retrieval, the model or the label>`
+**Failed cases:**
  
-**Cost per 1,000 requests:** `<value>` USD, from measured tokens at `<input>` / `<output>` USD per million tokens (OpenAI pricing page, `<date>`). The LLM judge is not included.
+- Run 1: "هل أقدر أسحب موافقتي على معالجة بياناتي؟" (Can I withdraw my consent?). Fault: retrieval. Article `L5.2` was not among the four sections, so the assistant abstained instead of guessing. Fixed in Run 2.
+- Retrieval check, still open: "هل أقدر أطلب حذف بياناتي؟" (Can I ask for my data to be deleted?). The user says "حذف" while the article says "إتلاف", and neither search method connects the two words.
+ 
+**Found by reading the answers:** in an earlier version, two English questions were answered in Arabic and the judge did not notice. The answer language is now set in the prompt and checked in Python.
+ 
+**Cost per 1,000 requests:** about $0.49 with hybrid search, from measured tokens at $0.40 / $1.60 per million input / output tokens for `gpt-4.1-mini` (December 2026). The LLM judge is not included.
  
 ## Safety
  
@@ -76,6 +87,7 @@ Paste the table printed by section 8.6 of the notebook here:
  
 ## Limitations
  
+- The evaluation set is small, and the improvement was chosen after seeing a failed case in it. A 100% pass rate does not mean the assistant is always right.
 - Covers selected articles only, as simplified summaries. Check the official text before acting.
 - Whether an incident may cause harm is an input from the privacy team. The assistant does not assess it.
 - The citation check proves that the article was retrieved, not that every sentence is faithful to it.
