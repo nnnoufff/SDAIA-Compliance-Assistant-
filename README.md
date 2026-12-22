@@ -1,8 +1,8 @@
-# PDPL Compliance Assistant
+# SDAIA Compliance Assistant
  
 A bilingual (Arabic/English) assistant that helps a company's privacy team understand the Saudi Personal Data Protection Law (PDPL) and check whether a data-breach incident must be reported to SDAIA.
  
-**Case:** own case, approved by `<trainer's name>` on `<date>`.
+**Case:** own case. The trainer invited us to work on our own ideas.
  
 > Educational project. The articles are short summaries, not the official text. All incidents and tickets are fictional. This is not an official SDAIA service and not legal advice.
  
@@ -21,20 +21,20 @@ A bilingual (Arabic/English) assistant that helps a company's privacy team under
 Question
   → mask personal data, block prompt injection
   → extract fields (Pydantic)
-  → law question:     semantic search → grounded answer → Python citation check
+  → law question:     hybrid search → grounded answer → Python citation check
   → incident question: get_incident → check_breach_notification (Python) → ticket if confirmed
   → answer in the user's language
 ```
  
 ## Technologies
  
-Python, Google Colab, Groq (`openai/gpt-oss-20b`), LangChain, ChromaDB, Hugging Face embeddings (`paraphrase-multilingual-MiniLM-L12-v2`), Pydantic, pandas and Gradio.
+Python, Google Colab, OpenAI (`gpt-4.1-mini` for the assistant, `gpt-4.1` for the judge), LangChain, ChromaDB, BM25, Hugging Face embeddings (`paraphrase-multilingual-MiniLM-L12-v2`), Pydantic, pandas and Gradio.
  
 ## Files
  
 | File | Content |
 |---|---|
-| `PDPL_Compliance_Assistant.ipynb` | The full project |
+| `SDAIA_Compliance_Assistant.ipynb` | The full project |
 | `pdpl.py` | The only data file: article summaries, fictional incidents, tickets and safety helpers |
 | `results/` | Evaluation cases, results of both runs and `runs.jsonl` |
  
@@ -43,29 +43,29 @@ Section IDs are real article numbers. `L20.1` is Article 20(1) of the Law and `R
 ## Setup and run
  
 1. Open the notebook in Google Colab.
-2. Add a secret named `GROQ_API_KEY` (key icon in the left sidebar) and allow notebook access.
+2. Add a secret named `OPENAI_API_KEY` (key icon in the left sidebar) and allow notebook access.
 3. Run the cells in order. Upload `pdpl.py` when asked.
-4. The evaluation waits between questions to respect the free Groq limits. Set `PAUSE = 0` on a paid account.
+4. If the API limit stops the evaluation, run the same cell again later. Finished cases are kept.
  
 No API key is stored in this repository.
  
 ## Evaluation results
  
-28 cases: 15 notification decisions labelled by hand, and 13 end-to-end questions covering the law, incidents, missing information, tool failure, out-of-scope requests and prompt injection.
+28 cases, plus a 15-question retrieval check without an LLM. The 28 cases are 15 notification decisions labelled by hand, and 13 end-to-end questions covering the law, incidents, missing information, tool failure, out-of-scope requests and prompt injection.
  
 **Notification decisions (Python only): 15/15.**
  
 Paste the table printed by section 8.6 of the notebook here:
  
-| Metric | Run 1 (k=2) | Run 2 (k=4) |
+| Metric | Run 1 (semantic) | Run 2 (hybrid) |
 |---|---|---|
 | … | … | … |
  
-**What changed between the runs:** the number of retrieved sections, from 2 to 4. `<What improved or got worse?>`
+**What changed between the runs:** the retrieval method, from semantic search only to hybrid search (semantic + BM25), with `k=4` in both. A pilot run showed that semantic search missed an Arabic question about withdrawing consent. `<What improved or got worse?>`
  
 **Failed cases:** `<question, reason, and whether the fault is in retrieval, the model or the label>`
  
-**Cost per 1,000 requests:** `<value>` USD, from measured tokens at `<input>` / `<output>` USD per million tokens (Groq pricing page, `<date>`). The LLM judge is not included.
+**Cost per 1,000 requests:** `<value>` USD, from measured tokens at `<input>` / `<output>` USD per million tokens (OpenAI pricing page, `<date>`). The LLM judge is not included.
  
 ## Safety
  
@@ -81,7 +81,8 @@ Paste the table printed by section 8.6 of the notebook here:
 - The citation check proves that the article was retrieved, not that every sentence is faithful to it.
 - Prompt-injection detection uses fixed patterns, so new wording can pass.
 - There is no conversation memory. Each question must include the incident ID.
-- The LLM judge uses the same model as the assistant, so its scores are approximate.
+- The LLM judge is a larger model than the assistant, but its scores are still approximate.
+- `gpt-4.1-mini` and `gpt-4.1` are scheduled to shut down on January 14, 2027. After that, change `MODEL` and `JUDGE_MODEL`.
  
 ## Future improvements
  
